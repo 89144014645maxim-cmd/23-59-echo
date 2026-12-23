@@ -32,7 +32,7 @@ function tokDraw(){const q=S&&S.tokD;if(!q)return;const w=Math.abs(Math.cos(q.t*
 const dayN=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);
 const WEEK=[['shard',25],['shard',40],['iron',2],['token',1],['shard',70],['iron',3],['fit',1]];
 const calOn=()=>save.best>0&&(save.cal||{}).d!==dayN(),calAt=()=>((save.cal||{}).n||0)%7;
-const payN=(k,n)=>k==='shard'?n+' осколков':k==='iron'?n+' небесного железа':k==='token'?'золотой жетон':'костюм';
+const payN=(k,n)=>k==='shard'?plr(n,'осколок','осколка','осколков'):k==='iron'?'небесное железо ×'+n:k==='token'?'золотой жетон':'костюм';
 function pay(k,n){if(k==='shard')save.shards+=n;else if(k==='iron')SK().iron+=n;else if(k==='token')save.tok=tok()+n;persist()}
 /* the seventh day opens the next outfit of the calendar; when they are all owned it pays a token and shards */
 const calFit=()=>['moon','carn'].find(k=>!fitOwn(k));
@@ -52,7 +52,7 @@ const dayHtml=()=>{const n=dayDone();return day().c?'':'<p class="dim dayl">'+ic
 const chestPay=()=>[['shard',40+rankOf(save.xp).n],...(mazeOn()?[['iron',1]]:[])];
 function chestTake(){if(!chestOn())return;day().c=1;seaAdd(10);save.wk=(save.wk||0)+1;const L=chestPay(),give=()=>L.forEach(q=>pay(...q)),t=L.map(q=>payN(...q)).join(' и ');give();
  prize('chest','Сундук дня',t,gifts,hasAds()?adPair('Открыть ещё раз',t,()=>{give();prize('chest','И ещё раз!',t,gifts)}):[])}
-function weekTake(){if(!weekOn())return;save.wk-=5;pay('token',1);pay('shard',120);if(mazeOn())pay('iron',3);prize('token','Большой сундук','золотой жетон, 120 осколков'+(mazeOn()?' и 3 небесного железа':''),gifts)}
+function weekTake(){if(!weekOn())return;save.wk-=5;pay('token',1);pay('shard',120);if(mazeOn())pay('iron',3);prize('token','Большой сундук','золотой жетон, 120 осколков'+(mazeOn()?' и небесное железо ×3':''),gifts)}
 const giftNew=()=>save.best>0&&(calOn()||!cukLeft()||chestOn()||weekOn());
 
 function prize(icon,t,sub,next,more=[]){mode='menu';snd('winshine',.5);screen('<div class="gift prize">'+ico(icon)+'</div><h2>'+t+'</h2><p>'+sub[0].toUpperCase()+sub.slice(1)+'</p>',[...more,{label:'Забрать',cls:more.length?'':'go',fn:next}],'giftbox')}
@@ -60,7 +60,7 @@ function gifts(){const c=calAt(),on=calOn(),l=cukLeft(),q=day(),n=dayDone(),w=Ma
  screen('<div class="thead"><button class="tback" aria-label="Назад">'+ico('back')+'</button><h2>Подарки</h2><div class="twal"><span class="tk">'+ico('token')+tok()+'</span></div></div>'+
  (hasAds()?'<p class="dim tkn">Золотой жетон заменяет рекламу: награда сразу. Жетоны дают за уроки кампании и редко в событиях.</p>':'')+
  '<section class="gs"><h3>Неделя подарков</h3><div class="week">'+WEEK.map(([k,v],i)=>'<div class="'+(i<c?'had':i===c&&on?'now':i===c?'nx':'')+(i===6?' big':'')+'"><small>'+(i+1)+'</small>'+ico(i<c?'check':k==='fit'?'cloak':k)+'<b>'+(k==='fit'?(calFit()?'костюм':'жетон'):v)+'</b></div>').join('')+'</div>'+(on?'<button class="b go" data-g="cal"><span>Забрать подарок дня</span></button>':'<p class="dim">Следующий подарок завтра. Пропущенный день ничего не сбрасывает</p>')+'</section>'+
- '<section class="gs"><h3>Часы с кукушкой</h3><div class="gr"><i class="ic">'+ico('cuckoo')+'</i><p><b>'+cukPay()+' осколков</b>'+(l?'через '+span(l):'кукушка уже выглядывает')+'</p>'+(l?'':'<button class="b go" data-g="cuk"><span>Забрать</span></button>')+'</div>'+(can?'<div class="adrow"><button class="b go" data-g="cad"><i class="ic">'+ico('film')+'</i><span>Позвать сейчас<small>реклама · сегодня ещё '+(3-A)+'</small></span></button>'+(tok()?'<button class="b tok" data-g="ctk" aria-label="Потратить жетон вместо рекламы"><i class="ic">'+ico('token')+'</i><span>1<small>из '+tok()+'</small></span></button>':'')+'</div>':'')+'</section>'+
+ '<section class="gs"><h3>Часы с кукушкой</h3><div class="gr"><i class="ic">'+ico('cuckoo')+'</i><p><b>'+plr(cukPay(),'осколок','осколка','осколков')+'</b>'+(l?'через '+span(l):'кукушка уже выглядывает')+'</p>'+(l?'':'<button class="b go" data-g="cuk"><span>Забрать</span></button>')+'</div>'+(can?'<div class="adrow"><button class="b go" data-g="cad"><i class="ic">'+ico('film')+'</i><span>Позвать сейчас<small>реклама · сегодня ещё '+(3-A)+'</small></span></button>'+(tok()?'<button class="b tok" data-g="ctk" aria-label="Потратить жетон вместо рекламы"><i class="ic">'+ico('token')+'</i><span>1<small>из '+tok()+'</small></span></button>':'')+'</div>':'')+'</section>'+
  '<section class="gs"><h3>Дела дня</h3>'+q.t.map(([k,p])=>{const [t,m,i]=TASK[k];return '<div class="gt'+(p>=m?' ok':'')+'">'+ico(p>=m?'check':i)+'<span>'+t+'</span><b>'+p+' / '+m+'</b></div>'}).join('')+(chestOn()?'<button class="b go" data-g="chest"><span>Открыть сундук</span></button>':'<p class="dim">'+(q.c?'Сундук открыт. Завтра будут новые дела':'За все три: '+chestPay().map(z=>payN(...z)).join(' и '))+'</p>')+
  '<div class="gw">'+[0,1,2,3,4].map(i=>'<i class="'+(i<w?'on':'')+'"></i>').join('')+ico('token')+'</div>'+(weekOn()?'<button class="b go" data-g="week"><span>Открыть большой сундук</span></button>':'<p class="dim">Пять сундуков дня открывают большой: в нём золотой жетон</p>')+'</section>',[],'treeui giftui');
  ui.querySelector('.tback').onclick=()=>{snd('ui',.4);menu()};const F={cal:calTake,cuk:()=>cukTake(),cad:()=>rewarded(()=>cukTake(1)),ctk:()=>tokUse(()=>cukTake(1)),chest:chestTake,week:weekTake};
