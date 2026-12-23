@@ -46,7 +46,7 @@ const campStars=()=>save.camp?Object.keys(save.camp).reduce((a,k)=>a+(k.endsWith
 const hallStars=r=>[0,1,2,3].reduce((a,k)=>a+bitn(cbits(r,k)),0),voids=()=>[0,1,2,3,4,5,6].filter(r=>cbits(r,4)&1).length;
 const regOpen=r=>campStars()>=CAMP[r].need&&(!r||cbits(r-1,0)>0),misOpen=(r,i)=>i===4?hallStars(r)>=10:regOpen(r)&&(!i||cbits(r,i-1)>0);
 const campNext=()=>{for(let r=0;r<7;r++)for(let i=0;i<4;i++)if(misOpen(r,i)&&!cbits(r,i))return[r,i];return null};
-const who=t=>({ИСКРА:'spark',ОРИН:'orin',ЛЕЯ:'leya'})[t.split(':')[0]],lineHtml=t=>{const f=who(t),k=t.indexOf(':');return '<div class="cline">'+(f?'<img alt="" src="assets/cast/'+f+'.webp">':'<i class="ic">'+ico('mask')+'</i>')+'<p><b>'+t.slice(0,k)+'</b>'+t.slice(k+1).trim().replace(/ (ОРИН|ИСКРА): /g,' <b>$1</b>')+'</p></div>'};
+const who=t=>({ИСКРА:'spark',ОРИН:'orin',ЛЕЯ:'leya'})[t.split(':')[0]],lineHtml=t=>{setTimeout(()=>tellVo((t.match(/«([^»]+)»/)||[])[1],450),0);const f=who(t),k=t.indexOf(':');return '<div class="cline">'+(f?'<img alt="" src="assets/cast/'+f+'.webp">':'<i class="ic">'+ico('mask')+'</i>')+'<p><b>'+t.slice(0,k)+'</b>'+t.slice(k+1).trim().replace(/ (ОРИН|ИСКРА): /g,' <b>$1</b>')+'</p></div>'};
 let cr=0,ci=0;
 const CPOS=[[62,268],[190,214],[120,128],[262,72],[276,268]];
 function camp(r,i){const nx=campNext();if(r===undefined){[r,i]=nx||[cr,ci]}cr=r;ci=i??[0,1,2,3].find(k=>misOpen(r,k)&&!cbits(r,k))??0;
@@ -65,7 +65,7 @@ const misPay=(r,i,b)=>i===4?(b?30:180+r*40):b?8+r*2:30+r*10+(i===3?20:0);
 function memoShow(r,next){const [t,x]=CAMP[r].memo;screen('<div class="memo">'+ico(['campaign','boomer','garden','sand','lamp1','page','obs'][r])+'<h2>'+t+'</h2><p>'+x+'</p></div>',[{label:'Дальше',cls:'go',fn:next}])}
 
 /* ---------- a mission in play ---------- */
-function misStart(r,i){const q=misQ(r,i),o=q[8],c=CAMP[r].c;const n0=save.night,se=save.seals;save.night=0;save.seals={};hide();hudCache='';V&&V.zPrep([...zCar(),...(zOph()?['oph']:[])]);newRun();save.night=n0;save.seals=se;S.easy=false;S.mis={r,i,c,g:q[1],n:q[2],x:q[3],th:q[5],l:o.l,h:o.h||[.62,.52,.5,.5,.44,.4,.36][r],lap:1,rev:i===4?1:0,ev:o.ev,duo:o.duo};S.loop=o.l;S.road=[[1,3,5].includes(c)?c:1,[2,4,6].includes(c)?c:2];
+function misStart(r,i){tellStop();const q=misQ(r,i),o=q[8],c=CAMP[r].c;const n0=save.night,se=save.seals;save.night=0;save.seals={};hide();hudCache='';V&&V.zPrep([...zCar(),...(zOph()?['oph']:[])]);newRun();save.night=n0;save.seals=se;S.easy=false;S.mis={r,i,c,g:q[1],n:q[2],x:q[3],th:q[5],l:o.l,h:o.h||[.62,.52,.5,.5,.44,.4,.36][r],lap:1,rev:i===4?1:0,ev:o.ev,duo:o.duo};S.loop=o.l;S.road=[[1,3,5].includes(c)?c:1,[2,4,6].includes(c)?c:2];
  for(const n of q[4]){const u=UPS.find(v=>v[0]===n);if((S.lv[n]||0)<u[3]){S.lv[n]=(S.lv[n]||0)+1;u[2](S.st)}}if(r){const v=r>3?2:1;S.st.dmg*=1+.1*r;S.max+=v;S.hp+=v}if(i===4){S.max++;S.hp++}if(q[1]==='cast'){S.spOn=true;S.sc=70}refreshSets();S.hits=S.sec=0;S.mints=[];S.lampM=[];S.debt=0;
  V&&V.prebake&&V.prebake(c);mode='play';startLoop();bgPrev=bgNow;bgMix=1;if(q[1]==='lamps')for(let k=0;k<q[2];k++){const a=k/q[2]*TAU-.6+r,d=k%2?50:64;S.lampM.push({x:clamp(W/2+Math.cos(a)*d,18,W-18),y:clamp(H/2+Math.sin(a)*d*1.55,TOP+20,H-52),p:0,on:0})}if(save.tal.t5)upgrade(S.mis.th)}
 const misGot=()=>{const m=S.mis;return Math.min(m.n,{kill:S.kills,laps:m.lap-1,guard:S.guards,take:m.got||0,lamps:S.lampM.filter(q=>q.on).length,reso:S.res,cast:S.spells||0,dodge:S.perfect}[m.g])};

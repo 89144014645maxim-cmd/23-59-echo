@@ -25,7 +25,7 @@ const TALKS=[null,
  [['leya','Я посчитала веснушки у папы. Их сорок две. Раньше он не давал считать!'],['orin','Сегодня я опоздал. Первый раз в жизни. Какое счастье.'],['leya','Связала Искре шарф. Он ей велик, но она в нём спит.'],['spark','Башне опять снился плохой сон. Хорошо, что мы её разбудили!'],['leya','Кукушка кричит каждое утро. Иногда по два раза, от радости.'],['orin','Тик, эти часы теперь твои. Заводи их, когда захочешь. И если захочешь.']],
  [['orin','Сорок лет я смотрел на циферблат. А надо было смотреть в окно.'],['leya','Я нарисовала солнце целым. Повесила на окно, чтобы оно не забыло.'],['spark','Крошки в фонаре мурлычут. Честно! Приложи ухо.'],['leya','Дракончик спит у меня в тапке. Второй тапок он съел. Нет, понюхал и съел.'],['orin','Он чихает искрами. Я поставил рядом ведро. Он чихнул в ведро и обрадовался.'],['spark','Знаешь, почему Тень злится? Она никогда не видела, кому принадлежит.'],['orin','Я остановил одну стрелку, а порвалось небо. Помоги мне его зашить, Тик.'],['leya','Когда найдёте Тень, скажите ей, что у нас есть ещё блинчики.']],
  [['leya','Тубан вчера прокатил меня до облака и обратно! Папа закрывал глаза.'],['orin','Он ложится вокруг звезды, и часы идут ровнее. Я проверял. Дважды.'],['spark','Тубан говорит, что я тоже звезда. Маленькая, но настоящая.'],['leya','Теперь у него есть тень. Он с ней играет, когда думает, что никто не видит.'],['orin','Я больше не считаю минуты, Тик. Я считаю блинчики.'],['spark','Башне снятся сны, а нам не страшно. Правда же?']]];
-function talkHtml(){const c=chapter(),L=TALKS[c],T=save.story.talk,i=T[c]=T[c]||0;const [w,t]=i<L.length?L[i]:L[Math.random()*L.length|0];T[c]=i+1;persist();return '<div class="talk"><img alt="" src="'+face(w)+'"><div><b style="color:'+CAST[w][1]+'">'+CAST[w][0]+'</b><p>«'+t+'»</p></div></div>'}
+function talkHtml(){const c=chapter(),L=TALKS[c],T=save.story.talk,i=T[c]=T[c]||0;const [w,t]=i<L.length?L[i]:L[Math.random()*L.length|0];T[c]=i+1;persist();setTimeout(()=>tellVo(t,650),0);return '<div class="talk"><img alt="" src="'+face(w)+'"><div><b style="color:'+CAST[w][1]+'">'+CAST[w][0]+'</b><p>«'+t+'»</p></div></div>'}
 
 /* ---------- cutscene player ---------- */
 let cut=null;const cutEl=()=>$('#cut'),SHOTS=id=>R3D.STORY[id];
@@ -37,13 +37,20 @@ const VOICED={prologue:[0,1,2,3,4,5],echo:[0,1,2],cuckoo:[0,1,2],lever:[0,1,2],b
  DUELSND=['b3w','b3s','b7w','b7s','b8w','b8s','b12w','b12s','b13w','b13s','b25w','b25s','b29w','b29s','b35w','b35s','b38w','b38s','b39w','b39s'],
  TALEMUS={boss:'music_dark',rahu:'music_dark',lever:'music_dark',truth:'music_mem',m1:'music_mem',m2:'music_mem',m3:'music_mem',m4:'music_mem',dawn:'music_mem',pole:'music_mem'};
 function grab(url,put){fetch(url).then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).then(put).catch(()=>{})}
-function loadVo(id){if(!ac||typeof fetch!=='function')return;if(!loadVo.d){loadVo.d=1;for(const n of [...TALESND,...DUELSND])grab('sfx/'+n+'.mp3',b=>{SND[n]=b})}
+/* scene sounds: those of the first scene at once, the others when there is time */
+function loadTaleSnd(all,L){if(!ac)return;for(const n of L||(all?[...TALESND,...DUELSND]:['music_tale','st_stuck','st_shop','st_lamp','st_puff','st_echo','st_hat','st_title']))if(SND[n]===undefined){SND[n]=null;grab('sfx/'+n+'.mp3',b=>{SND[n]=b})}}
+/* before the first touch there is no sound engine yet, but the files can already travel */
+function warmVo(){if(has('prologue')||typeof fetch!=='function'||location.protocol==='file:')return;for(const u of [...[0,1,2,3,4,5].map(i=>'vo/prologue_'+i),'music_tale','st_stuck','st_shop'])fetch('sfx/'+u+'.mp3').catch(()=>{})}
+function loadVo(id){if(!ac||typeof fetch!=='function')return;loadTaleSnd(0,[TALEMUS[id]||'music_tale',...((SHOTS(id)||{}).shots||[]).map(q=>q.sn).filter(Boolean)]);
  for(const i of VOICED[id]||[]){const k=id+'_'+i;if(VOB[k]===undefined){VOB[k]=0;grab('sfx/vo/'+k+'.mp3',b=>{const d=b.getChannelData(0),h=b.sampleRate/30|0,L=[];for(let j=0;j<d.length;j+=h){let s=0;for(let q=j;q<j+h&&q<d.length;q+=4)s+=d[q]*d[q];L.push(Math.sqrt(s*4/h))}b.lv=L;VOB[k]=b})}}}
 /* short remarks in the middle of a run (js/barks.js: text -> file); one voice at a time, never over a scene */
 let bark=null;const barkBusy=()=>!!(bark&&ac.currentTime<bark.end);
 function barkStop(){if(bark){try{bark.g.gain.setTargetAtTime(0,ac.currentTime,.05);bark.s.stop(ac.currentTime+.3)}catch(e){}bark=null}}
 /* o: 2 - lessons cut in, 1 - tips wait for their turn, 0 - remarks step aside for a tip */
-function playVo(k,o=0,cb){if(!k||!ac||!save.opt.vo||quiet()||cut)return false;if(o<1&&barkBusy()&&bark.o>0)return false;const n=playVo.n=(playVo.n||0)+1,go=b=>{if(n!==playVo.n||cut||!S||quiet())return;barkStop();const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;g.gain.value=.95;s.connect(g).connect(ac.destination);s.start();bark={s,g,o,end:ac.currentTime+b.duration};cb&&cb(b.duration)};VOB[k]?go(VOB[k]):grab('sfx/vo/'+k+'.mp3',b=>{VOB[k]=b;go(b)});return true}
+function playVo(k,o=0,cb){if(!k||!ac||!save.opt.vo||quiet()||cut)return false;if(o<1&&barkBusy()&&bark.o>0)return false;const n=playVo.n=(playVo.n||0)+1,go=b=>{if(n!==playVo.n||cut||!S&&o<3||quiet())return;barkStop();const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;g.gain.value=.95;s.connect(g).connect(ac.destination);s.start();bark={s,g,o,end:ac.currentTime+b.duration};cb&&cb(b.duration)};VOB[k]?go(VOB[k]):grab('sfx/vo/'+k+'.mp3',b=>{VOB[k]=b;go(b)});return true}
+/* quiet talk on the screens: a mission of the map, a word after the run. o = 3: lives without a run, ends with its screen */
+const told={};function tellVo(t,wait=0,again=1){const k=window.BARKS&&BARKS[t];if(!k||!again&&told[k])return;const n=tellVo.n=(tellVo.n||0)+1;setTimeout(()=>{if(n===tellVo.n&&!cut&&playVo(k,3))told[k]=1},wait)}
+const tellStop=()=>{tellVo.n=(tellVo.n||0)+1;if(bark&&bark.o===3)barkStop()};
 const sayVo=t=>{const k=window.BARKS&&BARKS[(t.match(/«([^»]+)»/)||[])[1]]||{[LINES[2]]:save.tut&&'hl_2',[LINES[3]]:save.tut&&'hl_3'}[t];playVo(k,0,d=>{sayT=Math.max(sayT,(d+.6)*60)})};
 const duelT={};function duelSnd(e,c){const k=e.type+c,t=ac?ac.currentTime:0;if(!ac||t-(duelT[k]??-9)<(c==='w'?.7:.18))return;duelT[k]=t;snd('b'+k,c==='w'?.42:.6,rnd(.95,1.05))}
 const voOn=c=>save.opt.vo&&(VOICED[c.id]||[]).includes(c.i);

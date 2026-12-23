@@ -1,0 +1,9 @@
+/* the game as an app: works offline, asks to live on the home screen when the player already likes it */
+const APP={ask:null,own:matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true,ios:/iphone|ipad|ipod/i.test(navigator.userAgent)};
+/* only as a page of its own: portals and previews keep their own cache */
+const appOk=()=>{try{return top===self&&location.protocol==='https:'&&!window.YaGames||/[?&]app\b/.test(location.search)}catch(e){return false}};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();APP.ask=e});addEventListener('appinstalled',()=>{APP.ask=null;APP.own=true;appGift()});
+function appBoot(){if(!appOk()||!navigator.serviceWorker)return;navigator.serviceWorker.register('sw.js').then(r=>{if(r.waiting&&navigator.serviceWorker.controller){let once=0;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!once&&mode==='menu'&&!S&&!save.busy){once=1;location.reload()}});r.waiting.postMessage('go')}}).catch(()=>{});if(APP.own)appGift()}
+const appCan=()=>!APP.own&&appOk()&&(!!APP.ask||APP.ios);
+function appGift(){if(save.appG)return;save.appG=1;save.shards+=100;persist();toastQ.push('Тик поселился на экране: +100 осколков');toast()}
+function appScreen(back=menu){save.appA=1;persist();screen('<div class="appic"><img alt="" src="assets/app/192.png"></div><h2>Тик на твоём экране</h2><p>Игра откроется с иконки, на весь экран и даже без интернета.</p><p class="mile">Подарок: 100 осколков</p>'+(APP.ask?'':'<div class="tip">Нажми «Поделиться» внизу браузера и выбери «На экран „Домой“».</div>'),[...(APP.ask?[{label:'Поставить на экран',cls:'go',icon:'home',fn:async()=>{const a=APP.ask;APP.ask=null;try{a.prompt();await a.userChoice}catch(e){}back()}}]:[]),{label:APP.ask?'Не сейчас':'Понятно',icon:'back',fn:back}])}

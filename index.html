@@ -6,6 +6,9 @@
 <title>23:59 — Эхо Полночи</title>
 <meta name="claude:search" content="Мобильный 3D-экшен-рогалик про ученика часовщика Тика: каждые 10 секунд время отматывается, а прошлый круг остаётся эхом и бьётся рядом. Управление одним пальцем, рывок и колокол, реакции огня, льда и молний, реликвии, эволюции, босс Полночь и история с трёхмерными катсценами: почему в городе сорок лет не наступает утро. Живой свет фонаря, дождь, снег, пламя.">
 <meta name="theme-color" content="#07060f">
+<meta name="description" content="Время отматывается, а твоё эхо остаётся драться рядом. Сказочный 3D-рогалик для телефона.">
+<meta property="og:type" content="website"><meta property="og:title" content="23:59 — Эхо Полночи"><meta property="og:description" content="Время отматывается, а твоё эхо остаётся драться рядом. Играй прямо в браузере."><meta property="og:image" content="https://89144014645maxim-cmd.github.io/23-59-echo/assets/app/share.jpg"><meta property="og:url" content="https://89144014645maxim-cmd.github.io/23-59-echo/"><meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/app/192.png"><link rel="apple-touch-icon" href="assets/app/apple.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="23:59"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preload" as="image" href="assets/load.webp">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -18,7 +21,7 @@
   <div id="boss"><b>ПОЛНОЧЬ</b><div><i class="lag"></i><i class="now"></i><span class="pip" style="left:33%"></span><span class="pip" style="left:66%"></span></div></div>
 </div>
 <div id="say"></div><div id="hint"></div>
-<div id="combo" data-n="0"></div><div id="toast"></div>
+<div id="combo" data-n="0"></div><div id="goldm" aria-live="polite"></div><div id="relic"></div><div id="toast"></div>
 <button id="dash" class="act" aria-label="Рывок"></button>
 <button id="bell" class="act" aria-label="Колокол"></button>
 <button id="void" class="act" aria-label="Око пустоты"></button>
@@ -59,6 +62,7 @@ l.querySelector('.ltip').textContent=T[Math.random()*T.length|0];var p=l.querySe
 <script src="js/gift.js"></script>
 <script>LP(42)</script>
 <script src="js/barks.js"></script>
+<script src="js/app.js"></script>
 <script src="js/yard.js"></script>
 <script src="js/game.js"></script>
 </body>

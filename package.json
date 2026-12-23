@@ -1,10 +1,10 @@
 {
   "name": "midnight-2359",
-  "version": "6.4.1",
+  "version": "6.10.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node tools/build.mjs",
+    "build": "node tools/build.mjs && node tools/sw.mjs",
     "icons": "node tools/icons.mjs"
   },
   "devDependencies": {
