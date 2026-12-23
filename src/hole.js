@@ -1,0 +1,48 @@
+// «Око пустоты»: the one-time strike. A real little black hole: light rays are bent step by step around it, so the disc folds over the top
+// and under the bottom of the shadow by itself; the post pass bends the hall behind it, everything loose spirals in and is drawn out thin.
+import * as THREE from 'three';
+import { U, NOISE, X, Z, TAU, clamp, mix, rnd, col } from './core.js';
+import { G as GT, SHEET } from './fx.js';
+
+const C = col, sm = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); }, GOLD = C('#ffb050'), VIO = C('#9a6aff'), WH = C('#fff2dc');
+const FS = N => `varying vec3 wp;uniform vec3 ce,nn,e1,e2;uniform float R,br,fade,uT;${NOISE}
+void main(){vec3 ro=(cameraPosition-ce)/R,v=normalize(wp-cameraPosition);float b=dot(ro,v),c=dot(ro,ro)-64.,d=b*b-c;if(d<0.)discard;vec3 p=ro+v*(-b-sqrt(d));vec3 hh=cross(p,v);float h2=dot(hh,hh),T=1.,cap=0.,mr=99.;vec3 o=vec3(0.);
+ for(int i=0;i<${N};i++){float r=length(p);mr=min(mr,r);if(r<1.){cap=1.;break;}if(r>8.2)break;float dt=clamp((r-.55)*.17,.045,1.1)*${(44 / N).toFixed(3)};v+=-1.5*h2*p/pow(r,5.)*dt;vec3 q=p+v*dt;float s0=dot(p,nn),s1=dot(q,nn);
+  if(s0*s1<0.){vec3 x=mix(p,q,s0/(s0-s1));float rr=length(x);if(rr>1.55&&rr<6.4){float a=atan(dot(x,e2),dot(x,e1))+uT*7./pow(rr,1.5);vec2 g=vec2(cos(a),sin(a))*rr;float n=fbm(g*1.25+3.)*.7+fbm(vec2(rr*5.,a*.6))*.5;float e=smoothstep(1.55,2.05,rr)*smoothstep(6.4,2.6,rr);float den=e*smoothstep(.22,.78,n+.16);
+    float dop=1.+.62*dot(normalize(cross(nn,x)),v);float te=clamp((rr-1.6)/3.6,0.,1.);vec3 k=mix(mix(vec3(1.25,1.12,1.),vec3(1.5,.62,.16),smoothstep(0.,.45,te)),vec3(.62,.16,.95),smoothstep(.4,1.,te));o+=T*k*den*pow(dop,2.4)*br*(2.6/(.5+te*3.));T*=1.-den*.72;}}
+  p=q;}
+ float im=sqrt(h2);if(cap<.5)o+=vec3(1.5,1.1,.75)*exp(-abs(im-2.62)*7.)*.55*br*T;o+=vec3(.5,.28,.95)*exp(-max(im-2.6,0.)*.62)*.22*br*T*(1.-cap);float al=max(cap,1.-T)*fade;float ed=smoothstep(8.,5.4,im);gl_FragColor=vec4(o*fade*ed,al*mix(ed,1.,cap));}`;
+
+export const holeView = {
+  holeInit() {
+    const mk = N => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: this.hu, vertexShader: 'varying vec3 wp;void main(){vec4 w=modelMatrix*vec4(position,1.);wp=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}', fragmentShader: FS(N) });
+    this.hu = { uT: U.uT, ce: { value: new THREE.Vector3() }, nn: { value: new THREE.Vector3(0, 1, 0) }, e1: { value: new THREE.Vector3(1, 0, 0) }, e2: { value: new THREE.Vector3(0, 0, 1) }, R: { value: 1 }, br: { value: 1 }, fade: { value: 1 } };
+    this.hm = [mk(44), mk(26)]; this.hole3 = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.hm[0]); this.hole3.visible = false; this.hole3.frustumCulled = false; this.hole3.renderOrder = 30; this.scene.add(this.hole3);
+  },
+  /* how much a creature is already stretched towards the hole: 0 far .. 1 at the edge */
+  bhPull(x, z) { const q = this.G.S.bh; if (!q || q.t < 96 || q.t > 330) return 0; const d = Math.hypot(X(q.x) - x, Z(q.y) - z); return clamp(1 - d / 6.2, 0, 1) * sm(96, 150, q.t); },
+  bhScale(e) { return 1 - .12 * this.bhPull(X(e.x), Z(e.y)) + Math.sin(this.t * 50) * .012; },
+  hole(S, s, sdt, dt, hx, hz) {
+    const q = S.bh, m = this.hole3; this.bhP = null; this.bhDk = 0; if (!q) { if (m) m.visible = false; return; } if (!m) return; const f = this.fx, gr = f.gr, sp = f.sp, lm = this.lm, t = q.t + (this.G.frozen ? 0 : this.G.alpha), T = this.vt, x = X(q.x), z = Z(q.y);
+    const open = t < 64 ? 0 : t < 300 ? 1 - Math.pow(1 - sm(64, 112, t), 2) + .16 * Math.sin(Math.min(1, (t - 64) / 40) * Math.PI) : Math.pow(1 - sm(300, 328, t), 2.2), grow = .75 + .45 * sm(110, 290, t), R = .92 * grow * open, y = 2.7, live = t < 330;
+    /* Tik gathers the light of the whole hall into the lantern */
+    if (t < 104) { const u = clamp(t / 60, 0, 1), k = Math.min(1, t / 10) * (1 - sm(80, 104, t)), L = this.tik.lanP; s.lift += k * 1.1; s.cast = Math.max(s.cast, k); s.hatLift = Math.max(s.hatLift, k * .6); s.run = 0; gr.put(GT.seal, hx, hz, 4.4 * sm(0, 16, t), 0, .75, .4, 1.9, 1.1 * k, 1, 0, 4); gr.put(GT.seal, hx, hz, 2.6 * sm(4, 22, t), 0, 1.6, .9, .35, .9 * k, 1, 3, -6); gr.put(GT.hole, hx, hz, 3.4 * k, 0, .5, .25, 1.3, .55 * k); sp.glow(L.x, L.y, L.z, .7 + u * 1.2, VIO, 1.6 * k); sp.put(L.x, L.y, L.z, 2 + u * 6, 2 + u * 6, 1.2, .8, 1.8, (.5 + u) * k, 3, 0, 0, T * 1.6);
+      if (sdt > 0 && t < 62) for (let i = 0; i < 4; i++) if (Math.random() < f.q) { const a = rnd(0, TAU), r = rnd(3, 9); f.add({ t: 0, x: hx + Math.sin(a) * r, y: rnd(.1, 2), z: hz + Math.cos(a) * r, vx: -Math.sin(a) * r * 2.4 + Math.cos(a) * 3, vy: rnd(2, 4), vz: -Math.cos(a) * r * 2.4 - Math.sin(a) * 3, g: 0, d: .4, l: .42, s: .05, c: i % 2 ? GOLD : VIO, b: 5, tr: .08 }); }
+      if (t > 52) { const g = sm(52, 66, t), p = []; for (let i = 0; i < 12; i++) { const v = i / 11 * g; p.push(mix(L.x, x, v), mix(L.y, y, v) + Math.sin(v * Math.PI) * 1.6, mix(L.z, z, v)); } f.rb.add(p, v => .16 * k * (.3 + v), VIO, () => 3 * k); f.rb.add(p, v => .05 * k, WH, () => 7 * k); } }
+    /* a tear of light just before it opens */
+    if (t > 56 && t < 92) { const k = Math.sin((t - 56) / 36 * Math.PI); sp.put(x, y, z, 11 * k, 11 * k, 1.4, 1, 2, 2.2 * k, 3, 0, 0, T); sp.glow(x, y, z, 1.6 * k, WH, 3 * k); lm.add(x, z, 12, '#b090ff', 2 * k); }
+    const cam = this.cam; m.visible = live && R > .02;
+    if (m.visible) { m.material = this.hm[this.q >= .75 ? 0 : 1]; m.position.set(x, y, z); m.quaternion.copy(cam.quaternion); m.scale.setScalar(16.6 * R); const u = this.hu, to = this.v3b.copy(cam.position).sub(m.position).normalize(), up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion), ri = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion), a = .27 + Math.sin(T * .7) * .05, rl = -.32 + Math.sin(T * .43) * .08; u.nn.value.copy(up).multiplyScalar(Math.cos(a)).addScaledVector(to, Math.sin(a)).addScaledVector(ri, Math.sin(rl)).normalize(); u.e1.value.crossVectors(u.nn.value, to).normalize(); u.e2.value.crossVectors(u.nn.value, u.e1.value); u.ce.value.copy(m.position); u.R.value = R; u.br.value = (.75 + .55 * sm(110, 300, t)) * (1 + sm(296, 312, t) * 2); u.fade.value = sm(64, 74, t); this.bhP = [x, y, z, R]; }
+    this.bhDk = (sm(0, 50, t) * .42 + sm(70, 130, t) * .18 + sm(300, 318, t) * .28) * (1 - sm(329, 333, t)); this.spDark = Math.max(this.spDark || 0, t < 332 ? sm(0, 40, t) * .92 : 0);
+    if (live && t > 70) {
+      const k = open; gr.put(GT.shade, x, z, 5.4 * k, 0, 0, 0, 0, .85); gr.put(GT.hole, x, z, 7.4 * k, 0, .85, .42, 1.6, .75 * k); lm.add(x, z, 13 * k, '#ffa850', .75 * k); lm.add(x, z + 2, 8 * k, '#8a5aff', .8 * k);
+      /* streams of dust and light fall in along spirals */
+      for (let j = 0; j < 9; j++) { const p = [], a0 = j / 9 * TAU + T * 1.5, w = (T * .55 + j * .37) % 1; for (let i = 0; i < 20; i++) { const v = i / 19, r = mix(9.2, .95 * R, Math.pow(v, .62)), a = a0 + v * v * 5.2 + (1 - r / 9) * 1.2; p.push(x + Math.cos(a) * r, mix(.18 + (j % 3) * .35, y, v * v), z + Math.sin(a) * r * .92); } f.rb.add(p, v => (.05 + .2 * v * (1 - v)) * k, j % 3 ? GOLD : VIO, v => 1.9 * k * Math.exp(-Math.pow((v - w) * 3.2, 2)) + .28 * v * k); }
+      for (let i = 0; i < 26; i++) { const u = (T * (.26 + (i % 5) * .035) + i * .381) % 1, r = 8.6 * Math.pow(1 - u, .7) + .5, a = i * 2.4 + u * u * 9 + T * .3; f.kit.put('rock', x + Math.cos(a) * r, .2 + u * u * (y - .2) + Math.sin(i * 7) * .3 * u, z + Math.sin(a) * r, T * 3 + i, T * 2.3 + i, 0, (.18 + (i % 4) * .11) * (1 - u * u * .7) * k); }
+      if (sdt > 0) { this.dust.on && this.dust.add(x, z, 7, 0, 0, -4.2, .05, 5); for (let i = 0; i < 5; i++) if (Math.random() < f.q) { const a = rnd(0, TAU), r = rnd(3, 9); f.add({ t: 0, x: x + Math.cos(a) * r, y: rnd(.1, 1.4), z: z + Math.sin(a) * r, vx: -Math.cos(a) * r * 1.9 - Math.sin(a) * 6, vy: 1.8, vz: -Math.sin(a) * r * 1.9 + Math.cos(a) * 6, g: 0, d: .2, l: .5, s: .055, c: i % 3 ? GOLD : VIO, b: 5, tr: .1 }); } if (Math.random() < sdt * 16) { const a = rnd(0, TAU), r = rnd(4, 8); f.smoke(x + Math.cos(a) * r, .3, z + Math.sin(a) * r, 1.8, .42, { sh: SHEET.puff, c: '#6a5a90', vx: -Math.cos(a) * r - Math.sin(a) * 5, vz: -Math.sin(a) * r + Math.cos(a) * 5, vy: 1, l: .9 }); } if (q.t % 26 < 1) f.ground(GT.ring, x, z, 8, .5, '#b08aff', .7, .6); }
+    }
+    if (t >= 300 && t < 332) { const k = sm(300, 316, t); sp.glow(x, y, z, .5 + .8 * k, WH, 5 * k); sp.put(x, y, z, 14 * k, .5 * k, 1.6, 1.3, 2, 2 * k, 1); sp.put(x, y, z, 6 * k, 6 * k, 1.4, 1.2, 1.8, 2 * k, 3, 0, 0, T * 4); lm.add(x, z, 5, '#e8dcff', 2 * k); }
+    if (t >= 330 && !q.bv) { q.bv = 1; for (let i = 0; i < 4; i++) f.ground(GT.ring, x, z, .5 + i, 17 + i * 3, i % 2 ? '#ffd9a0' : '#b89aff', 1.5 - i * .25, 1 + i * .25); f.ground(GT.seal, x, z, 2, 9, '#c8a8ff', 1.2, 2); f.light(x, z, 26, '#e0d0ff', 3.4, 1.1); f.sparks(x, 1.6, z, 110, '#e8d8ff', 17, { b: 1.4 }); f.embers(x, .4, z, 90, '#ffc070', 5, { up: 1.5 }); f.haze.push({ x, z, r: .5, a: 1, l: 1.4, m: 1.4 }); f.kick(x, z, 4.5); this.dust.add(x, z, 9, 0, 0, 16, .4, 1); f.dec.put(x, z, 3.4, .9, .9, 0); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; f.smoke(x + Math.cos(a) * 1.5, .4, z + Math.sin(a) * 1.5, 3, .5, { sh: SHEET.puff, c: '#8a80a8', vx: Math.cos(a) * 9, vz: Math.sin(a) * 9, vy: .8, l: 1.6 }); } f.sp && (this.cheerT = 1.6); }
+    if (t > 330) { const k = 1 - sm(330, 372, t); sp.put(x, 1.8, z, 16 * (1.2 - k), 16 * (1.2 - k), 1, .9, 1.3, 1.6 * k, 3, 0, 0, T * .4); sp.glow(x, 1.8, z, 4 * k, WH, 1.6 * k); lm.add(x, z, 20, '#d8c8ff', 1.8 * k); }
+  }
+};

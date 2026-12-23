@@ -1,0 +1,23 @@
+/* 23:59 — «Книга чар»: every spell of the Spark has a page with three powers. The first comes from the tree, the second and the third are earned by using the spell
+   and paid for in shards and heavenly iron. Loaded after tree.js. Progress lives in save.gr: {spell:{r — learned power, n — enemies beaten, b — best single cast}} */
+const GRK=()=>Object.keys(SPELL).filter(k=>!SPELL[k].z),grOpen=k=>TR('spell')&&(!SPELL[k].need||TR('s_'+k)),grOn=()=>!!TR('spell');
+const GCOST=[0,0,[110,0],[3,1]],grKey=k=>k==='dragon'?has('pole'):true;
+/* what is still missing for power r: [now, goal, text] */
+const grDeed=(k,r)=>{const g=save.gr&&save.gr[k]||{n:0,b:0},D=SPELL[k].dd;return r===2?[Math.min(g.n,D[0]),D[0],'Победи этим заклинанием врагов']:[Math.min(g.b,D[1]),D[1],'Победи врагов одним заклинанием второй степени']};
+const grBuy=(k,r)=>{if(!grOpen(k)||spR(k)!==r-1)return false;const[a,b]=grDeed(k,r),[c,i]=GCOST[r];return a>=b&&(r<3||grKey(k))&&(i?SK().iron:save.shards)>=c},grNew=()=>grOn()&&GRK().some(k=>grBuy(k,spR(k)+1));
+let gk='sun',gr0=0;
+function grim(k,r){if(k)gk=k;gr0=r||0;screen('<div class="thead"><button class="tback" aria-label="Назад">'+ico('back')+'</button>'+skyTabs(2)+'<div class="twal"></div></div><div class="gsp"></div><div class="gpage"></div><div class="tsheet"></div>',[],'treeui grimui');ui.querySelector('.tback').onclick=()=>{snd('ui',.4);menu()};skyTabsOn();grDraw()}
+function grDraw(pop){const L=GRK(),k=gk,q=SPELL[k],op=grOpen(k),R=op?spR(k):0;if(!gr0)gr0=op?Math.min(3,R+(R<3&&grDeed(k,R+1)[0]>=grDeed(k,R+1)[1]?1:0)):1;const P=ui.querySelector('.gpage');if(!P)return;ui.style.setProperty('--b',q.c);
+ ui.querySelector('.twal').innerHTML='<span>'+ico('shard')+save.shards+'</span><button class="ir" aria-label="Небесное железо">'+ico('iron')+SK().iron+'</button>';ui.querySelector('.ir').onclick=()=>skyHelp();
+ const G=ui.querySelector('.gsp');G.innerHTML=L.map(n=>'<button data-k="'+n+'" aria-label="'+SPELL[n].n[1]+'" class="'+(n===k?'on':'')+(grOpen(n)?'':' lk')+(grBuy(n,spR(n)+1)?' new':'')+'" style="--b:'+SPELL[n].c+'">'+ico(grOpen(n)?SPELL[n].i:'lock')+'<span>'+[1,2,3].map(i=>'<i'+(grOpen(n)&&i<=spR(n)?' class="on"':'')+'></i>').join('')+'</span></button>').join('');
+ G.querySelectorAll('button').forEach((e,i)=>e.onclick=()=>{if(e.dataset.k===gk)return;audio();snd('ui',.4,.9+i*.05);gk=e.dataset.k;gr0=0;grDraw()});
+ P.innerHTML='<div class="gbig'+(gr0>R?' lk':'')+(pop?' pop':'')+'"><img alt="" src="assets/grim/'+k+gr0+'.webp"><b>'+ZRG[gr0]+'</b><h3>'+q.n[gr0-1]+'</h3></div><div class="gthr">'+[1,2,3].map(i=>'<button data-r="'+i+'" class="'+(i===gr0?'on':'')+(i>R?' lk':'')+(grBuy(k,i)?' new':'')+'" aria-label="'+q.n[i-1]+'"><img alt="" src="assets/grim/'+k+i+'.webp"><em>'+(i>R?ico('lock'):'')+ZRG[i]+'</em></button>').join('')+'</div>';
+ P.querySelectorAll('.gthr button').forEach(e=>e.onclick=()=>{const r=+e.dataset.r;if(r===gr0)return;audio();snd('ui',.35,.9+r*.15);gr0=r;grDraw()});
+ let v='',lab,dis=0,price='',fn;const T=q.d[gr0-1],r=gr0;
+ if(!op){lab='Открыть в древе, ветвь «Чары»';fn=()=>tree(4,BOUGH[4][3].indexOf('s_'+k))}
+ else if(r<=R){dis=1;lab=r===1&&R===1?'Уже с тобой':'Выучено';v='<p class="vv">Побед этим заклинанием: '+((save.gr&&save.gr[k]||{}).n||0)+'</p>'}
+ else if(r>R+1){dis=1;lab='Сначала выучи вторую степень'}
+ else if(!grKey(k)&&r===3){dis=1;lab='Откроется в шестой главе истории';v='<p class="vv z">Говорят, один дракон спит у самого полюса неба</p>'}
+ else{const[a,b,t]=grDeed(k,r),[c,i]=GCOST[r],hv=i?SK().iron:save.shards;v='<div class="gdeed"><span>'+t+'</span><b>'+a+' / '+b+'</b><i style="--p:'+Math.round(a/b*100)+'%"></i></div>';price=[c,i];dis=a<b||hv<c;lab=a<b?'Сначала подвиг':hv<c?'Не хватает: '+(c-hv):'Выучить';fn=()=>grLearn(k,r)}
+ const S0=ui.querySelector('.tsheet');S0.innerHTML='<div class="ti"><div><p>'+T[0].toUpperCase()+T.slice(1)+'.</p>'+v+'</div></div><button class="b go"'+(dis?' disabled':'')+'><span>'+lab+'</span>'+(price?'<div class="price">'+ico(price[1]?'iron':'shard')+price[0]+'</div>':'')+'</button>';S0.querySelector('.go').onclick=()=>{if(performance.now()-shownAt<250)return;audio();fn&&fn()}}
+function grLearn(k,r){if(!grBuy(k,r))return;const[c,i]=GCOST[r];if(i)SK().iron-=c;else save.shards-=c;GR(k).r=r;persist();snd(r>2?'win':'winshine',.45);if(navigator.vibrate&&save.opt.shake)navigator.vibrate(r>2?[15,30,30,30,60]:[15,30,30]);if(r>2)unlock('arch3');gr0=r;grDraw(1);const T=ui.querySelector('.gbig');for(let j=0;j<24;j++){const e=document.createElement('u'),a=j/24*TAU+Math.random()*.4,d=70+Math.random()*90;e.style.cssText='left:50%;top:50%;--x:'+(Math.cos(a)*d).toFixed(0)+'px;--y:'+(Math.sin(a)*d).toFixed(0)+'px';T.appendChild(e);setTimeout(()=>e.remove(),1500)}}
