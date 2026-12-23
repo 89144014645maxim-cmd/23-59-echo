@@ -12,7 +12,7 @@ function telTick(){if(S.freeze>0||!S.tel.length)return;S.tel=S.tel.filter(q=>{co
 function telFlat(q){if(q.s==='c')for(let i=0;i<16;i++){const a=i/16*TAU;burst(q.x+Math.cos(a)*q.r*.7,q.y+Math.sin(a)*q.r*.7,'#ffb060',2,1.8,20)}else if(q.s!=='w')for(let i=1;i<9;i++){const l=(q.len||q.r)*i/9;burst(q.x+Math.cos(q.a)*l,q.y+Math.sin(q.a)*l,'#ff8a50',3,1.6,18)}}
 /* ---------- shared steps ---------- */
 const bGo=(e,x,y,s=2.4)=>{e.x+=clamp((bX(x)-e.x)*.07,-s,s);e.y+=clamp((bZ(y)-e.y)*.07,-s,s)},bSway=(e,f,ax,ay,y=.27)=>bGo(e,W/2+Math.sin(e.t*f)*ax*W/180,H*y+Math.sin(e.t*f*1.9)*ay,1.5);
-const bOrb=(e,a,s,o)=>S.orb.length<110&&S.orb.push({x:e.x,y:e.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,...o}),bWind=(e,k,T)=>{e.wd=clamp(k/T,0,1)},bHit=e=>{e.wd=0;e.sk=1};
+const bOrb=(e,a,s,o)=>S.orb.length<110&&S.orb.push({x:e.x,y:e.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,...o}),bWind=(e,k,T)=>{if(!(e.wd>.02))duelSnd(e,'w');e.wd=clamp(k/T,0,1)},bHit=e=>{duelSnd(e,'s');e.wd=0;e.sk=1};
 const bOpen=(e,n)=>{e.tired=e.tm=n;e.wd=0;text(e.x,e.y-22,'ОТКРЫТ!','#ffe08a');ring(e.x,e.y,34,'#ffe08a');snd('perfect',.25,.8);hint('open')};
 const bLock=(k,T,a,e)=>{if(k<T||e.aim==null)e.aim=a;return e.aim};
 /* up into the air, a shadow over your head, and down: shared by the heavy ones */
