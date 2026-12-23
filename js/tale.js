@@ -42,7 +42,9 @@ function loadVo(id){if(!ac||typeof fetch!=='function')return;if(!loadVo.d){loadV
 /* short remarks in the middle of a run (js/barks.js: text -> file); one voice at a time, never over a scene */
 let bark=null;const barkBusy=()=>!!(bark&&ac.currentTime<bark.end);
 function barkStop(){if(bark){try{bark.g.gain.setTargetAtTime(0,ac.currentTime,.05);bark.s.stop(ac.currentTime+.3)}catch(e){}bark=null}}
-function sayVo(t){const k=window.BARKS&&BARKS[(t.match(/«([^»]+)»/)||[])[1]];if(!k||!ac||!save.opt.vo||quiet()||cut)return;const go=b=>{if(cut||!S||quiet())return;barkStop();const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;g.gain.value=.95;s.connect(g).connect(ac.destination);s.start();bark={s,g,end:ac.currentTime+b.duration};sayT=Math.max(sayT,(b.duration+.6)*60)};VOB[k]?go(VOB[k]):grab('sfx/vo/'+k+'.mp3',b=>{VOB[k]=b;go(b)})}
+/* o: 2 - lessons cut in, 1 - tips wait for their turn, 0 - remarks step aside for a tip */
+function playVo(k,o=0,cb){if(!k||!ac||!save.opt.vo||quiet()||cut)return false;if(o<1&&barkBusy()&&bark.o>0)return false;const n=playVo.n=(playVo.n||0)+1,go=b=>{if(n!==playVo.n||cut||!S||quiet())return;barkStop();const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;g.gain.value=.95;s.connect(g).connect(ac.destination);s.start();bark={s,g,o,end:ac.currentTime+b.duration};cb&&cb(b.duration)};VOB[k]?go(VOB[k]):grab('sfx/vo/'+k+'.mp3',b=>{VOB[k]=b;go(b)});return true}
+const sayVo=t=>{const k=window.BARKS&&BARKS[(t.match(/«([^»]+)»/)||[])[1]]||{[LINES[2]]:save.tut&&'hl_2',[LINES[3]]:save.tut&&'hl_3'}[t];playVo(k,0,d=>{sayT=Math.max(sayT,(d+.6)*60)})};
 const duelT={};function duelSnd(e,c){const k=e.type+c,t=ac?ac.currentTime:0;if(!ac||t-(duelT[k]??-9)<(c==='w'?.7:.18))return;duelT[k]=t;snd('b'+k,c==='w'?.42:.6,rnd(.95,1.05))}
 const voOn=c=>save.opt.vo&&(VOICED[c.id]||[]).includes(c.i);
 function voStop(c){if(c&&c.vo){const {s,g}=c.vo,t=ac.currentTime;g.gain.setTargetAtTime(0,t,.03);try{s.stop(t+.2)}catch(e){}c.vo=null}}
