@@ -35,7 +35,7 @@ export class Cloth {
           if (X[k + 1] < floor) X[k + 1] = floor;
         }
       }
-      for (let i = nx; i < n; i++) { const k = i * 3, a = (i % nx) * 3, x = X[k] - X[a], y = X[k + 1] - X[a + 1], z = X[k + 2] - X[a + 2], d = Math.sqrt(x * x + y * y + z * z), r = this.tl[i] * S * 1.04; if (d > r) { const f = r / d; X[k] = X[a] + x * f; X[k + 1] = X[a + 1] + y * f; X[k + 2] = X[a + 2] + z * f; } V[k] = clamp((X[k] - P[k]) / h, -14, 14); V[k + 1] = clamp((X[k + 1] - P[k + 1]) / h, -14, 14); V[k + 2] = clamp((X[k + 2] - P[k + 2]) / h, -14, 14); }
+      for (let i = nx; i < n; i++) { const k = i * 3, a = (i % nx) * 3, x = X[k] - X[a], y = X[k + 1] - X[a + 1], z = X[k + 2] - X[a + 2], d = Math.sqrt(x * x + y * y + z * z), r = this.tl[i] * S * 1.04; if (d > r) { const f = r / d; X[k] = X[a] + x * f; X[k + 1] = X[a + 1] + y * f; X[k + 2] = X[a + 2] + z * f; } if (o.lim !== undefined) { const t = X[a + 1] - this.tl[i] * S * o.lim; if (X[k + 1] > t && t > floor) X[k + 1] = t; } /* a hem may fly out, but never over the belt or the head */ V[k] = clamp((X[k] - P[k]) / h, -14, 14); V[k + 1] = clamp((X[k + 1] - P[k + 1]) / h, -14, 14); V[k + 2] = clamp((X[k + 2] - P[k + 2]) / h, -14, 14); }
     }
     pin0.set(pin);
   }
