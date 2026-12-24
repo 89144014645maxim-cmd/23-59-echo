@@ -85,6 +85,13 @@ E = {  # the great spells: the call and the final blow
  'f_star': L((0, boom(2, 2.6)), (0, C(118979, 7.69, 2.4, .8, 700, None, .6)), (0, C(155462, .06, 2.4, .8, 60, 6000, .5))),
  'rise': rise(),
 }
+def loop(y, f=1.5): n = int(f * SR); a = y[:-n].copy(); k = np.linspace(0, 1, n); a[:n] = a[:n] * np.sqrt(k) + y[-n:] * np.sqrt(1 - k); return a
+Y = {  # who lives in the yard
+ 'cat': [C(214759, 1.515, .9, 1.08, 200), C(260179, .005, .9, 1.05, 200), C(262312, .035, .9, 1.05, 200)], 'purr': [C(255588, 14.9, 1.9, 1, 60, 6000, 1, .1)],
+ 'chick': [C(116135, .065, .5, r, 900, None, 1) for r in (1.25, 1.4, 1.12)], 'frog': [C(361117, 1.145, .5, 1.1, 150), C(149092, 1.785, .6, 1.15, 200)],
+ 'owl': [C(415153, .48, 1.6, 1, 150, 5000), C(72718, 10.26, 1.6, 1, 150, 5000)], 'drake': [C(343937, .05, .5, .8, 200, 7000), C(24731, .205, .5, .7, 200, 7000)], 'egg': [C(144890, 1.105, .15, 1.2, 300, 8000, .6)],
+ 'water': [loop(C(276279, .1, 9.5, 1, 150, 9000, 1, .001, .001))],
+}
 def level(y, t): w = int(.05 * SR); e = np.sqrt(np.convolve(y ** 2, np.ones(w) / w, 'same').max()) + 1e-9; return y / e * t
 def soft(y):
     """a rounded ceiling: quiet parts stay, peaks bend under .92"""
@@ -97,4 +104,5 @@ def pack(S, f, br):
 LV = {'shoot': .10, 'light': .15, 'echo': .11, 'chime': .12, 'tick': .10, 'puff': .14, 'pop': .26, 'zap': .24, 'crit': .24, 'hurt': .26, 'rock': .24, 'flame': .22}
 T1 = pack({k: [soft(level(fade(y, .001, .04), LV.get(k, .18))) for y in v] for k, v in B.items()}, 'battle', '96k')
 T2 = pack({k: [soft(level(fade(hall(y, .28 if k[0] == 'c' else .4, 1.3 if k[0] == 'c' else 2.4) if k != 'rise' else y, .002, .5 if k != 'rise' else .03), .24 if k[0] == 'c' else .2 if k == 'rise' else .36))] for k, y in E.items()}, 'epic', '112k')
-open(f'{O}/bank.json', 'w').write(json.dumps({'battle': T1, 'epic': T2}, separators=(',', ':')))
+T3 = pack({k: [soft(level(y if k == 'water' else fade(hall(y, .12, .7), .002, .2), .12 if k in ('water', 'purr') else .2)) for y in v] for k, v in Y.items()}, 'yard', '80k')
+open(f'{O}/bank.json', 'w').write(json.dumps({'battle': T1, 'epic': T2, 'yard': T3}, separators=(',', ':')))
