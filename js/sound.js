@@ -17,7 +17,7 @@ function bs(k,x,y,vol=1,rate=1){if(!bOk()||quiet()||!save.opt.sfx||hush)return f
 const LKIND=['light','fire','light','ice','storm','garden','water'];
 function bsHit(e,src,kind,crit){if(kind==='')return;const k=kind||(src?'echo':LKIND[save.lamp]||'light');if(crit&&bs('crit',e.x,e.y,.8))return;bs(k,e.x,e.y,src?.45:kind?.7:.85,e.elite||e.type===3?.82:1)}
 /* the great spells speak over everything else: small sounds step back for a moment */
-function es(k,vol=1,x){if(!eOk()||quiet()||!save.opt.sfx)return false;const q=BANK.epic[k];if(!q)return false;const t=ac.currentTime,s=ac.createBufferSource(),g=ac.createGain(),[o,d]=q[0];s.buffer=BKB.epic;g.gain.value=vol*1.5;s.connect(g).connect(busE);s.start(t,o,d);const f=k[0]==='f';if(vol>.4){busS.gain.cancelScheduledValues(t);busS.gain.setTargetAtTime(f?.22:.5,t,.03);busS.gain.setTargetAtTime(1,t+(f?1.1:.45),.5)}return true}
+function es(k,vol=1,x){if(!eOk()||quiet()||!save.opt.sfx)return false;const q=BANK.epic[k];if(!q)return false;const t=ac.currentTime,s=ac.createBufferSource(),g=ac.createGain(),[o,d]=q[0];s.buffer=BKB.epic;g.gain.value=vol*1.15;s.connect(g).connect(busE);s.start(t,o,d);const f=k[0]==='f';if(vol>.4){busS.gain.cancelScheduledValues(t);busS.gain.setTargetAtTime(f?.22:.5,t,.03);busS.gain.setTargetAtTime(1,t+(f?1.1:.45),.5)}return true}
 const EFIN={sun:174,sand:236,ice:92,storm:146,raven:92,hand:108,dragon:250,garden:222};
 /* tier three: a rising breath, then the blow itself in slow motion */
 function spFin(q){if(q.p<3||!EFIN[q.k])return 0;const n=EFIN[q.k]-q.t;if(n===26)es('rise',.8);if(n)return 0;slowT=Math.max(slowT,44);return es('f_'+q.k,1)?1:0}
@@ -31,4 +31,7 @@ function subHiss(dur,vol){if(!inFight()||!bOk())return false;if(!hush)bs(dur>.8?
 /* voices of the yard */
 function yardSnd(k,vol=.8,rate=1){if(!ac||!BKB.yard||quiet()||!save.opt.sfx)return false;const L=BANK.yard[k];if(!L)return false;const [o,d]=L[Math.random()*L.length|0],t=ac.currentTime,s=ac.createBufferSource(),g=ac.createGain();s.buffer=BKB.yard;s.playbackRate.value=rate*rnd(.95,1.06);g.gain.value=vol;s.connect(g).connect(sbus||ac.destination);s.start(t,o,d);return true}
 /* the fountain murmurs: softly over the yard, clearly when one stands beside it */
-let wtr=null;function yardAmb(){if(!ac||!BKB.yard)return;const on=mode==='menu'&&!!V&&!quiet()&&save.opt.sfx&&yl('fount')>0&&(ui.classList.contains('home')),v=on?(ys==='fount'?.55:.1):0;if(!wtr){if(!v)return;const [o,d]=BANK.yard.water[0],s=ac.createBufferSource(),g=ac.createGain();s.buffer=BKB.yard;s.loop=true;s.loopStart=o;s.loopEnd=o+d;g.gain.value=0;s.connect(g).connect(ac.destination);s.start(0,o);wtr={g,v:0}}if(wtr.v!==v){wtr.v=v;wtr.g.gain.setTargetAtTime(v,ac.currentTime,.6)}}
+let wtr=null,yVo=0;function yardAmb(){if(!ac||!BKB.yard)return;
+ /* now and then somebody speaks up by himself, never over a voice */
+ if(mode==='menu'&&V&&ui.classList.contains('home')&&!voBusy()){const t=ac.currentTime;if(!yVo)yVo=t+6;if(t>yVo){yVo=t+rnd(9,18);const L=petHere(),k=L[Math.random()*L.length|0];yardSnd(k==='cat'?'purr':PETS[k][1],k==='cat'?.2:.14)}}
+ const on=mode==='menu'&&!!V&&!quiet()&&save.opt.sfx&&yl('fount')>0&&(ui.classList.contains('home')),v=on?(ys==='fount'?.55:.1):0;if(!wtr){if(!v)return;const [o,d]=BANK.yard.water[0],s=ac.createBufferSource(),g=ac.createGain();s.buffer=BKB.yard;s.loop=true;s.loopStart=o;s.loopEnd=o+d;g.gain.value=0;s.connect(g).connect(ac.destination);s.start(0,o);wtr={g,v:0}}if(wtr.v!==v){wtr.v=v;wtr.g.gain.setTargetAtTime(v,ac.currentTime,.6)}}
