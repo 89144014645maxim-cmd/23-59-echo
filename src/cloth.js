@@ -58,8 +58,10 @@ export class Cloth {
 export const DYE = 'uniform vec3 uDa,uDb,uPc;uniform float uDo,uPw;vec3 dye(vec3 c,float w){float m=max(c.r,max(c.g,c.b))+1e-4,v=smoothstep(.40,.62,(c.b-max(c.r,c.g))/m),r=smoothstep(.74,.86,(c.r-max(c.g,c.b))/m)*step(1.5,w);c=mix(c,uDa*min(1.5,.35+c.b*1.35),v*uDo);return mix(c,uDb*(.25+c.r*.8),r*uDo);}';
 export const FAB = NOISE + `
 vec3 bmp(vec3 n,float h){vec3 p=-vViewPosition,dx=dFdx(p),dy=dFdy(p),r1=cross(dy,n),r2=cross(n,dx);float d=dot(dx,r1);return normalize(abs(d)*n-sign(d)*(dFdx(h)*r1+dFdy(h)*r2));}
-float twill(vec2 q){vec2 f=fwidth(q);float a=smoothstep(.55,.15,max(f.x,f.y));if(a<=0.)return 0.;float s=mod(floor(q.x)+floor(q.y)*1.,4.)<2.?1.:0.;vec2 c=fract(q)-.5;return mix(sqrt(max(0.,1.-3.2*c.x*c.x)),sqrt(max(0.,1.-3.2*c.y*c.y)),s)*a;}
-float knit(vec2 q){vec2 f=fwidth(q);float a=smoothstep(.7,.2,max(f.x,f.y));float x=fract(q.x)-.5,y=fract(q.y+abs(x)*1.3)-.5;return (1.-smoothstep(.1,.5,abs(y)))*(1.-smoothstep(.3,.5,abs(x))*.9)*(1.-smoothstep(.12,.0,abs(x))*.6)*a;}
+/* fine twill: slanting ribs of thread, melting into plain cloth before they could flicker */
+float twill(vec2 q){q*=vec2(1.9,1.35);vec2 f=fwidth(q);float a=smoothstep(.42,.10,max(f.x,f.y));if(a<=0.)return .5;float d=q.x+q.y*.5,r=.5+.5*cos(6.2832*d),y=.5+.5*cos(6.2832*(q.y+floor(d)*.37));return mix(.5,r*(.66+.34*y),a);}
+/* knitting: two plump legs of every stitch, with threads twisted in them */
+float knit(vec2 q){vec2 f=fwidth(q);float a=smoothstep(.40,.10,max(f.x,f.y*.8));if(a<=0.)return .55;float x=fract(q.x)-.5,s=abs(x),y=fract(q.y+s*1.5)-.5;float l=sqrt(max(0.,1.-pow(abs(s-.25)/.25,2.)))*sqrt(max(0.,1.-4.*y*y*.92));l*=.86+.14*cos(6.2832*(q.y*3.+s*5.));return mix(.55,l,a);}
 float gstar(vec2 p){p=abs(p);return smoothstep(.16,.13,pow(p.x,.62)+pow(p.y,.62)-.22);}
 float fuzz(vec2 q){return vn(q*3.)*.6+vn(q*9.)*.4;}`;
 const VP = 'attribute vec3 aT;varying vec3 vT;uniform vec4 uA;', VM = 'vT=aT;vFl=uA.y;vCold=uA.w;';
