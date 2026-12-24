@@ -19,6 +19,7 @@ import { Dust } from './dust.js';
 import { FX, G as GT, SHEET, FIRE } from './fx.js';
 import { Stage, STORY } from './scenes.js';
 import { Home, gy, SPOT } from './home.js';
+import { Aura } from './aura.js';
 import sparkImg from '../assets/cast/spark.webp';
 import flip from '../assets/flip.webp';
 import stone from '../assets/stone.webp';
@@ -63,6 +64,7 @@ class View {
     this.D = D; this.tz = tz; const hw = Math.tan(c.fov * Math.PI / 360) * (D - Math.cos(el) * (H / 20 * b - tz)) * c.aspect; this.pan = Math.max(0, 9.5 * s - hw); this.px = w / 2 / (Math.tan(c.fov * Math.PI / 360) * D * c.aspect);
   }
   dress(a, b) { this.tik.dress(a, b); }
+  aura(a, show = 0) { const A = this.aur || (this.aur = new Aura(this.scene, this.bug)); if (A.k !== a) A.set(a); A.show = show; }
   quality(q) { this.resize(this.W, this.Hh, F.B, this.TOP0, q); }
   project(x, y, h = 0) { const v = this.v3.set(X(x), h, Z(y)).project(this.cam); return [(v.x * .5 + .5) * this.W, (.5 - v.y * .5) * this.Hh]; }
   /* ------- event hooks from the sim (sim pixels in) ------- */
@@ -92,7 +94,7 @@ class View {
   vortex(x, y) { const f = this.fx, a = X(x), b = Z(y); f.light(a, b, 7, '#9a60ff', 2, .5); f.haze.push({ x: a, z: b, r: .3, a: .9, l: .7, m: .7 }); f.ground(GT.ring, a, b, 4.6, .4, '#b48cff', 1.2, .5); }
   vortexEnd(x, y) { const f = this.fx, a = X(x), b = Z(y); f.light(a, b, 8, '#b080ff', 3, .35); f.ground(GT.ring, a, b, .3, 4.6, '#c8a8ff', 1.5, .45); f.sparks(a, .6, b, 34, '#d0b0ff', 10, { b: 1.4 }); f.debris(a, b, 8, '#5a5070', 6); f.haze.push({ x: a, z: b, r: .3, a: 1, l: .7, m: .7 }); }
   hurt(x, y) { const f = this.fx; f.sparks(X(x), 1, Z(y), 20, '#ff5d73', 7); f.light(X(x), Z(y), 6, '#ff3050', 2.4, .4); f.ground(GT.ring, X(x), Z(y), .3, 3, '#ff4060', 1, .4); f.debris(X(x), Z(y), 4, '#ff7088', 4, { s: .5 }); }
-  dash(x0, y0, x1, y1) { const f = this.fx, a = X(x0), b = Z(y0), c = X(x1), d = Z(y1), yaw = Math.atan2(c - a, d - b); for (let i = 0; i < 5; i++) { const k = i / 5; this.snaps.push({ x: mix(a, c, k), z: mix(b, d, k), yaw, l: .16 + k * .22, m: .38, ph: k * 5 }); } { const ux = Math.sin(yaw), uz = Math.cos(yaw); for (let i = 0; i < 4; i++) this.dust.add(mix(a, c, i / 3), mix(b, d, i / 3), 1.15, ux * 5, uz * 5, 2.4, .1, i % 2 ? 2 : -2); f.kick(c, d, .9, { vx: ux * 3, vz: uz * 3 }); } f.ground(GT.ring, a, b, .3, 2, '#ffe2a0', .8, .35); for (let i = 0; i < 9; i++) { const k = i / 9; f.sparks(mix(a, c, k), rnd(.3, 1.3), mix(b, d, k), 2, '#ffd98a', 2.4, { g: 0, dir: yaw + Math.PI }); } for (let i = 0; i < 4; i++) f.smoke(mix(a, c, i / 5), .25, mix(b, d, i / 5), .9, .32, { sh: SHEET.puff, vy: .3, l: .7, c: '#a8a4b8' }); f.light(c, d, 5, '#ffe2a0', 1.6, .25); this.h.dash = 1; }
+  dash(x0, y0, x1, y1) { const f = this.fx, a = X(x0), b = Z(y0), c = X(x1), d = Z(y1), yaw = Math.atan2(c - a, d - b); for (let i = 0; i < 5; i++) { const k = i / 5; this.snaps.push({ x: mix(a, c, k), z: mix(b, d, k), yaw, l: .16 + k * .22, m: .38, ph: k * 5 }); } { const ux = Math.sin(yaw), uz = Math.cos(yaw); for (let i = 0; i < 4; i++) this.dust.add(mix(a, c, i / 3), mix(b, d, i / 3), 1.15, ux * 5, uz * 5, 2.4, .1, i % 2 ? 2 : -2); f.kick(c, d, .9, { vx: ux * 3, vz: uz * 3 }); } f.ground(GT.ring, a, b, .3, 2, '#ffe2a0', .8, .35); for (let i = 0; i < 9; i++) { const k = i / 9; f.sparks(mix(a, c, k), rnd(.3, 1.3), mix(b, d, k), 2, '#ffd98a', 2.4, { g: 0, dir: yaw + Math.PI }); } for (let i = 0; i < 4; i++) f.smoke(mix(a, c, i / 5), .25, mix(b, d, i / 5), .9, .32, { sh: SHEET.puff, vy: .3, l: .7, c: '#a8a4b8' }); f.light(c, d, 5, '#ffe2a0', 1.6, .25); this.aur && this.aur.dash(a, b, c, d); this.h.dash = 1; }
   perfect(x, y) { const f = this.fx; f.ground(GT.seal, X(x), Z(y), 1.2, 4, '#6ff3ff', 1.5, .9); f.ground(GT.ring, X(x), Z(y), .5, 7, '#6ff3ff', 1.1, .6); f.sparks(X(x), 1, Z(y), 24, '#9ff8ff', 7, { g: 0 }); f.light(X(x), Z(y), 9, '#6ff3ff', 2.4, .6); }
   take(k, x, y) { const c = ['#ff6d88', '#6ff3ff', '#ffb060'][k], f = this.fx; f.ground(GT.ring, X(x), Z(y), .3, k === 1 ? 18 : 2.4, c, 1, k === 1 ? 1 : .5); f.light(X(x), Z(y), 6, c, 2, .5); f.embers(X(x), .4, Z(y), 18, c, .7); this.cheerT = .9; }
   zoneHit(x, y) { const f = this.fx, a = X(x), b = Z(y); f.kick(a, b, 1.5); f.light(a, b, 6, '#ff2d50', 2.8, .35); f.ground(GT.ring, a, b, .5, 2.5, '#ff3a60', 1.4, .4); f.fire(a, .5, b, 1.9, { c: new THREE.Color(1, .07, .12), l: .6 }); f.sparks(a, .3, b, 18, '#ff6a80', 7, { up: 1.4 }); f.dec.put(a, b, 1.2, .7, .6, 0); }
@@ -118,10 +120,12 @@ class View {
     // clock machinery
     const ps = S ? (mode === 'rewind' ? S.f / 600 * (1 - Math.min(1, S.rw / 70)) : S.f / 600) : (vt * .02) % 1; const tk = vt % 1, tick = Math.floor(vt) + (tk < .18 ? 1 - Math.pow(1 - tk / .18, 3) * Math.cos(tk * 40) : 1); if (S && mode === 'rewind') this.gearA -= dt * 9; W3.update(vt, dt, { cam: this.cam.position, wind: wind * .35, windAcc: g.windAcc * 6, gear: tick * .12 + this.gearA, hand: ps * TAU, hour: ((S ? Math.min(S.loop, 12) : 12) % 12) / 12 * TAU, mist: 1, hero: this.v3.set(hx, 0, hz), blind: S && S.event === 'fog' ? 1 : 0, weather: g.fxOn && this.q >= .5 });
     const ha = ps * TAU; lm.add(Math.sin(ha) * 5.6, -Math.cos(ha) * 5.6, 2.4, mode === 'rewind' ? '#40d8ff' : '#ffb040', .8); fx.sp.glow(Math.sin(ha) * 5.8, .15, -Math.cos(ha) * 5.8, .7, C(mode === 'rewind' ? '#40d8ff' : '#ffb040'), .7);
+    if (this.aur) this.aur.tick(sdt, menu ? dt : sdt, this.cam, fx);
     this.foes.end(); this.ech.end(); fx.flush(); this.tele.flush(); this.draw(menu, S, mode, ch, hx, hz);
   }
   /* a cutscene shot: the stage poses the cast and the camera, the rest of the pipeline is shared */
   cutFrame(cn, dt) {
+    if (this.aur) { this.aur.m.visible = false; this.aur.L.length = this.aur.T.length = 0; }
     if (!this.stage) this.stage = new Stage(this); const g = this.G, W3 = this.world, fx = this.fx, vt = this.vt += dt; if (this.home) this.home.g.visible = false; W3.grp.visible = true; W3.su.mh.value = .062; if (!this.staged) { this.staged = 1; this.evil.g.visible = false; this.reset(); } U.uT.value = vt; U.uFlash.value.multiplyScalar(Math.exp(-dt * 6)); this.bars = [];
     this.tik.lod(0); this.drg.lod = 0; this.drg.begin(); this.lm.begin(); fx.begin(this.cam.position); this.foes.begin(); this.ech.begin(); if (cn.t === 0 && !cn.i) this.stage.key = ''; const o = this.stage.frame(cn, dt, 0); fx.update(dt, o.indoor ? 0 : g.wind * 4); fx.sp.amb.value.set(CH[o.ch].fog);
     const tk = vt % 1; W3.update(vt, dt, { cam: this.cam.position, wind: 1.2, windAcc: g.windAcc * 6 + vt * 2, gear: Math.floor(vt) * .12 + (tk < .18 ? tk / .18 : 1) * .12, hand: -.105, hour: 0, mist: o.indoor ? 0 : clamp((this.cam.position.y - 3) * .35, 0, 1), hero: this.v3.set(o.kx, 0, o.kz), blind: 0, weather: !o.indoor && g.fxOn && this.q >= .5 }); if (o.indoor) U.uGob.value.y = 0; W3.deco.visible = false; for (const m of W3.fg) m.visible = false; if (o.indoor) for (const q of this.stage.outdoor) q.visible = false;
@@ -131,10 +135,11 @@ class View {
   lamp() { return LAMP[this.G.save.lamp] || LAMP[0]; } lampFl() { return this.lamp().fl; } lampL() { return this.lamp().l; } lampB() { return this.lamp().b; }
   /* Spark the firefly: a warm little star with wings and a trail */
   firefly(p, dt, k = 1, talk = false, big = 1) {
+    const A = this.aur, ak = A && A.k, c0 = ak ? ak.c : '#5fdcff', c1 = ak ? ak.d : '#6fe4ff'; if (ak && Math.random() < dt * (A.show ? 16 : 2.6) * k) A.drop(p.x + rnd(-.1, .1), p.y, p.z, rnd(-.5, .5), rnd(-.1, .6), rnd(-.3, .3), rnd(.8, 1.5), A.show ? rnd(.13, .22) : rnd(.5, .75));
     const t = this.t, fx = this.fx, sp = fx.sp, w = .8 + Math.abs(Math.sin(t * 31)) * .35, b = k * (1 + (talk ? Math.abs(Math.sin(t * 15)) * .45 : .08 * Math.sin(t * 4))), tr = this.ftr || (this.ftr = []); if (tr.length && tr[0].distanceToSquared(p) > 9) tr.length = 0; tr.unshift(p.clone()); if (tr.length > 16) tr.length = 16;
-    sp.glow(p.x, p.y, p.z, .95 * b * big, C('#5fdcff'), .55 * b);  const u = this.bug; u.visible = true; u.position.copy(p); const z = .82 * big * (1 + (talk ? Math.sin(t * 15) * .07 : 0)); u.scale.set(z * (.94 + Math.abs(Math.sin(t * 31)) * .12), z, 1); u.material.rotation = Math.sin(t * 2.3) * .16; u.material.color.setScalar(.35 + .85 * k);
-    if (tr.length > 3) { const q = []; for (const o of tr) q.push(o.x, o.y, o.z); fx.rb.add(q, u => .075 * (1 - u) * big, C('#6fe4ff'), u => 1.5 * k * (1 - u)); } this.lm.add(p.x, p.z, 2.6 * big, '#6fe0ff', .6 * b);
-    if (Math.random() < dt * 9 * k) fx.add({ t: 0, x: p.x, y: p.y, z: p.z, vx: rnd(-.2, .2), vy: rnd(-.4, .1), vz: rnd(-.2, .2), g: .4, d: .6, tb: 1, l: rnd(.5, 1), s: .024, c: C('#a8f4ff'), b: 4, tr: .02 });
+    sp.glow(p.x, p.y, p.z, .95 * b * big, C(c0), .55 * b);  const u = this.bug; u.visible = true; u.position.copy(p); const z = .82 * big * (1 + (talk ? Math.sin(t * 15) * .07 : 0)); u.scale.set(z * (.94 + Math.abs(Math.sin(t * 31)) * .12), z, 1); u.material.rotation = Math.sin(t * 2.3) * .16; u.material.color.setScalar(.35 + .85 * k);
+    if (tr.length > 3) { const q = []; for (const o of tr) q.push(o.x, o.y, o.z); fx.rb.add(q, u => .075 * (1 - u) * big, C(c1), u => 1.5 * k * (1 - u)); } this.lm.add(p.x, p.z, 2.6 * big, c0, .6 * b);
+    if (Math.random() < dt * 9 * k) fx.add({ t: 0, x: p.x, y: p.y, z: p.z, vx: rnd(-.2, .2), vy: rnd(-.4, .1), vz: rnd(-.2, .2), g: .4, d: .6, tb: 1, l: rnd(.5, 1), s: .024, c: C(ak ? ak.d : '#a8f4ff'), b: 4, tr: .02 });
   }
   camera(dt, menu, S, mode, hx, hz) {
     const c = this.cam, g = this.G; if (menu) { c.fov = 30; const s = Math.sin(this.t * .22); if (g.yard && this.home) { this.home.camera(c, this.t, dt, c.aspect); this.snap = false; return; } this.camP.set(s * .7, 1.15 + Math.sin(this.t * .31) * .06, 15); this.camT.set(s * .12, .62, 0); c.position.copy(this.camP); c.lookAt(this.camT); c.updateProjectionMatrix(); this.snap = true; return; }
