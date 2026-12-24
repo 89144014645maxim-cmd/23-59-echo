@@ -77,7 +77,7 @@ function tale(id,next){if(has(id))return next();playTale(id,()=>{save.story.seen
 const tales=(L,next)=>{const id=L.find(i=>!has(i));id?tale(id,()=>tales(L,next)):next()};
 /* scenes earned by the run that has just ended */
 function earned(won){const L=[],s=save.story.sec;if(!won&&!has('truth'))L.push('echo');if(won)L.push('cuckoo','lever','truth');for(let n=1;n<5;n++)if(s[n]>=60)L.push('m'+n);if(s[5]>=60)L.push('dawn');if(has('eclipse')&&sunN()>=SUN1)L.push('wyrm');if(has('eclipse')&&sunN()>=SUN2)L.push('rahu');if(won&&S.rahuW)L.push('pole');return L}
-function addSeconds(won){S.secN=0;const n=S.night;if(won&&n>=5&&n<10){save.maxNight=Math.max(save.maxNight,n+1);save.night=n+1;S.long=n+1}if(n>5||!has('truth')||!n||save.story.sec[n]>=60)return;const s=save.story.sec,a=s[n],g=won?60:Math.max(1,Math.ceil((Math.min(S.loop,12)-1)*1.5)+S.guards*2);s[n]=Math.min(60,a+g);S.secN=n;S.secGot=s[n]-a;if(s[n]>=60&&n<5){save.maxNight=Math.max(save.maxNight,n+1);save.night=n+1}}
+function addSeconds(won){S.secN=0;const n=S.night;if(won&&n>=5){if(n>10&&n===save.maxNight)shPay(n);save.maxNight=Math.max(save.maxNight,n+1);save.night=n+1;S.long=n+1}if(n>5||!has('truth')||!n||save.story.sec[n]>=60)return;const s=save.story.sec,a=s[n],g=won?60:Math.max(1,Math.ceil((Math.min(S.loop,12)-1)*1.5)+S.guards*2);s[n]=Math.min(60,a+g);S.secN=n;S.secGot=s[n]-a;if(s[n]>=60&&n<5){save.maxNight=Math.max(save.maxNight,n+1);save.night=n+1}}
 const secHtml=()=>S.secN?'<div class="secs">'+ico('sand')+'<div><b>+'+S.secGot+' секунд Леи</b><div class="mini"><i style="width:'+save.story.sec[S.secN]/60*100+'%"></i></div><small>Минута '+ORD[S.secN]+': '+save.story.sec[S.secN]+' из 60</small></div></div>':'';
 
 /* ---------- the story book ---------- */
